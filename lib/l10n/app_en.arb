@@ -144,6 +144,8 @@
 
   "videoActionCaptureFrame": "Capture frame",
   "videoActionMute": "Mute",
+  "videoActionPlayAsAudio": "Play as audio",
+  "videoPlayAsAudioFeedback": "Playing as audio: you can lock the screen",
   "videoActionUnmute": "Unmute",
   "videoActionPause": "Pause",
   "videoActionPlay": "Play",

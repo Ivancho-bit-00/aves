@@ -66,6 +66,8 @@
     "entryActionRemoveFavourite": "Quitar de favoritos",
     "videoActionCaptureFrame": "Capturar fotograma",
     "videoActionMute": "Silenciar",
+    "videoActionPlayAsAudio": "Reproducir como audio",
+    "videoPlayAsAudioFeedback": "Reproduciendo como audio: puedes bloquear la pantalla",
     "videoActionUnmute": "Dejar de silenciar",
     "videoActionPause": "Pausa",
     "videoActionPlay": "Reproducir",

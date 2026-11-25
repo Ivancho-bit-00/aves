@@ -142,6 +142,9 @@ abstract class AvesVideoController(
 
   Future<void> mute(bool muted);
 
+  /// Disables/enables video decoding & rendering while keeping audio playing.
+  Future<void> setAudioOnly(bool audioOnly) async {}
+
   Widget buildPlayerWidget(BuildContext context);
 }
 

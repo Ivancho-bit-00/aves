@@ -34,6 +34,7 @@ extension ExtraEntryActionView on EntryAction {
       .videoToggleMute =>
         // different data depending on toggle state
         l10n.videoActionMute,
+      .videoPlayAsAudio => l10n.videoActionPlayAsAudio,
       .videoSelectTracks => l10n.videoActionSelectStreams,
       .videoSetSpeed => l10n.videoActionSetSpeed,
       .videoABRepeat => l10n.videoActionABRepeat,
@@ -113,6 +114,7 @@ extension ExtraEntryActionView on EntryAction {
       .videoToggleMute =>
         // different data depending on toggle state
         AIcons.mute,
+      .videoPlayAsAudio => AIcons.audioOnly,
       .videoSelectTracks => AIcons.selectTracks,
       .videoSetSpeed => AIcons.setSpeed,
       .videoABRepeat => AIcons.repeat,

@@ -196,6 +196,7 @@ class AIcons {
   static const mute = Symbols.volume_off;
   static const unmute = Symbols.volume_up;
   static const captureFrame = Symbols.screenshot;
+  static const audioOnly = Symbols.headphones;
   static const repeat = Symbols.repeat;
   static const repeatOff = MdiIcons.repeatOff;
   static const selectTracks = Symbols.translate;

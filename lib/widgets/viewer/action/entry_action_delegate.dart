@@ -96,6 +96,7 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
           return canWrite && targetEntry.isPureVideo;
         case .lockViewer:
         case .videoToggleMute:
+        case .videoPlayAsAudio:
           return !settings.useTvLayout && targetEntry.isPureVideo;
         case .videoSelectTracks:
         case .videoSetSpeed:
@@ -234,6 +235,7 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
       // video
       case .videoCaptureFrame:
       case .videoToggleMute:
+      case .videoPlayAsAudio:
       case .videoSelectTracks:
       case .videoSetSpeed:
       case .videoABRepeat:

@@ -24,6 +24,7 @@ enum EntryAction {
   videoSetSpeed,
   videoABRepeat,
   videoToggleMute,
+  videoPlayAsAudio,
   videoSettings,
   videoTogglePlay,
   videoReplay10,
@@ -93,6 +94,7 @@ class EntryActions {
   static const pageActions = <EntryAction>{
     .videoCaptureFrame,
     .videoToggleMute,
+    .videoPlayAsAudio,
     .videoSetSpeed,
     .videoABRepeat,
     .videoSelectTracks,
@@ -116,6 +118,7 @@ class EntryActions {
   static const video = <EntryAction>[
     .videoCaptureFrame,
     .videoToggleMute,
+    .videoPlayAsAudio,
     .videoSetSpeed,
     .videoABRepeat,
     .videoSelectTracks,

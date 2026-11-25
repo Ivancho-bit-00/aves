@@ -8,6 +8,7 @@ import 'package:aves/model/entry/extensions/props.dart';
 import 'package:aves/model/filters/covered/stored_album.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/services/common/services.dart';
+import 'package:aves/services/media/background_audio_mode.dart';
 import 'package:aves/services/media/enums.dart';
 import 'package:aves/utils/android_file_utils.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
@@ -57,6 +58,8 @@ class VideoActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
         await _captureFrame(context, entry, controller);
       case .videoToggleMute:
         await controller.mute(!controller.isMuted);
+      case .videoPlayAsAudio:
+        await _playAsAudio(context, entry, controller);
       case .videoSelectTracks:
         await _showTrackSelectionDialog(context, controller);
       case .videoSetSpeed:
@@ -81,6 +84,17 @@ class VideoActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
         });
       default:
         throw UnsupportedError('$action is not a video action');
+    }
+  }
+
+  Future<void> _playAsAudio(BuildContext context, AvesEntry entry, AvesVideoController controller) async {
+    BackgroundAudioMode.enabled.value = true;
+    if (!controller.isPlaying) {
+      await controller.play();
+    }
+    await mediaSessionService.setBackgroundAudio(true, title: entry.bestTitle);
+    if (context.mounted) {
+      showFeedback(context, FeedbackType.info, context.l10n.videoPlayAsAudioFeedback);
     }
   }
 

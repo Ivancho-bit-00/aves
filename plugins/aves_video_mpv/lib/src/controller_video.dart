@@ -375,6 +375,14 @@ class MpvVideoController(
   Future<void> mute(bool muted) => _mkPlayer.setVolume(muted ? 0 : 100);
 
   @override
+  Future<void> setAudioOnly(bool audioOnly) async {
+    final platform = _mkPlayer.platform;
+    if (platform is NativePlayer) {
+      await platform.setProperty('vid', audioOnly ? 'no' : 'auto');
+    }
+  }
+
+  @override
   double get speed => _mkPlayer.state.rate / slowMotionFactor;
 
   @override

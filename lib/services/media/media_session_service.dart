@@ -3,6 +3,7 @@ import 'dart:async';
 import 'package:aves/model/entry/entry.dart';
 import 'package:aves/services/common/channel.dart';
 import 'package:aves/services/common/services.dart';
+import 'package:aves/services/media/background_audio_mode.dart';
 import 'package:aves_utils/aves_utils.dart';
 import 'package:aves_video/aves_video.dart';
 import 'package:equatable/equatable.dart';
@@ -19,6 +20,8 @@ abstract class MediaSessionService {
     required bool canSkipToNext,
     required bool canSkipToPrevious,
   });
+
+  Future<void> setBackgroundAudio(bool active, {String? title});
 
   Future<void> release();
 }
@@ -68,8 +71,21 @@ class PlatformMediaSessionService implements MediaSessionService, Disposable {
   }
 
   @override
-  Future<void> release() async {
+  Future<void> setBackgroundAudio(bool active, {String? title}) async {
     try {
+      await _sessionChannel.invokeMethod(active ? 'startBackgroundAudio' : 'stopBackgroundAudio', <String, Object?>{
+        'title': title,
+      });
+    } on PlatformException catch (e, stack) {
+      await reportService.recordError(e, stack);
+    }
+  }
+
+  @override
+  Future<void> release() async {
+    BackgroundAudioMode.enabled.value = false;
+    try {
+      await _sessionChannel.invokeMethod('stopBackgroundAudio');
       await _sessionChannel.invokeMethod('release');
     } on PlatformException catch (e, stack) {
       await reportService.recordError(e, stack);

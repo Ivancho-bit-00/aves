@@ -14,6 +14,7 @@ import 'package:aves/model/settings/settings.dart';
 import 'package:aves/model/source/collection_lens.dart';
 import 'package:aves/model/vaults/vaults.dart';
 import 'package:aves/services/common/services.dart';
+import 'package:aves/services/media/background_audio_mode.dart';
 import 'package:aves/theme/durations.dart';
 import 'package:aves/widgets/aves_app.dart';
 import 'package:aves/widgets/collection/collection_page.dart';
@@ -370,9 +371,19 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
         // paused: when using another app
         // detached: when app is without a view
         viewerController.autopilot = false;
-        pauseVideoControllers();
+        final audioController = BackgroundAudioMode.enabled.value ? context.read<VideoConductor>().getPlayingController() : null;
+        if (audioController != null) {
+          // "play as audio": keep playing without video decoding
+          audioController.setAudioOnly(true);
+        } else {
+          pauseVideoControllers();
+        }
       case .resumed:
-        break;
+        if (BackgroundAudioMode.enabled.value) {
+          BackgroundAudioMode.enabled.value = false;
+          context.read<VideoConductor>().getPlayingController()?.setAudioOnly(false);
+          mediaSessionService.setBackgroundAudio(false);
+        }
     }
   }
 

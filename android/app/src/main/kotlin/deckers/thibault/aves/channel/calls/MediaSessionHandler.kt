@@ -10,8 +10,10 @@ import android.media.session.PlaybackState
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.media.session.MediaButtonReceiver
+import deckers.thibault.aves.BackgroundAudioService
 import deckers.thibault.aves.channel.calls.Coresult.Companion.safe
 import deckers.thibault.aves.channel.calls.Coresult.Companion.safeSuspend
 import deckers.thibault.aves.channel.streams.platformtodart.MediaCommandStreamHandler
@@ -59,6 +61,8 @@ class MediaSessionHandler(private val context: Context, private val mediaCommand
         when (call.method) {
             "update" -> ioScope.launch { safeSuspend(call, result, ::updateSession) }
             "release" -> ioScope.launch { safe(call, result, ::releaseSession) }
+            "startBackgroundAudio" -> safe(call, result, ::startBackgroundAudio)
+            "stopBackgroundAudio" -> safe(call, result, ::stopBackgroundAudio)
             else -> result.notImplemented()
         }
     }
@@ -151,6 +155,19 @@ class MediaSessionHandler(private val context: Context, private val mediaCommand
                 result.error("updateSession-exception", e.message, e.stackTraceToString())
             }
         }
+    }
+
+    private fun startBackgroundAudio(call: MethodCall, result: MethodChannel.Result) {
+        val intent = Intent(context, BackgroundAudioService::class.java).apply {
+            putExtra(BackgroundAudioService.EXTRA_TITLE, call.argument<String>("title"))
+        }
+        ContextCompat.startForegroundService(context, intent)
+        result.success(null)
+    }
+
+    private fun stopBackgroundAudio(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
+        context.stopService(Intent(context, BackgroundAudioService::class.java))
+        result.success(null)
     }
 
     private fun releaseSession(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {

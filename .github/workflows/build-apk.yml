@@ -1,0 +1,51 @@
+name: Build APK (audio mode)
+
+# Se ejecuta a mano: pestaña "Actions" > "Build APK (audio mode)" > "Run workflow"
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+
+      - uses: actions/checkout@v4
+        with:
+          submodules: false
+
+      - name: Crear keystore propio (firma local, solo para ti)
+        run: |
+          keytool -genkeypair -v -keystore $RUNNER_TEMP/key.jks -storepass avesaudio123 \
+            -keypass avesaudio123 -alias aves -keyalg RSA -keysize 2048 -validity 10000 \
+            -dname "CN=Aves Audio Mode"
+
+      - name: Dependencias Flutter
+        run: |
+          ./flutterw doctor -v
+          scripts/apply_flavor_libre.sh
+          ./flutterw gen-l10n
+
+      - name: Compilar APK
+        env:
+          AVES_STORE_FILE: ${{ runner.temp }}/key.jks
+          AVES_STORE_PASSWORD: avesaudio123
+          AVES_KEY_ALIAS: aves
+          AVES_KEY_PASSWORD: avesaudio123
+          AVES_GOOGLE_API_KEY: NONE
+        run: |
+          ANDROID_NDK=$ANDROID_SDK_ROOT/ndk/28.2.13676358
+          export ANDROID_NDK ANDROID_NDK_HOME=$ANDROID_NDK ANDROID_NDK_ROOT=$ANDROID_NDK
+          ./flutterw build apk -t lib/main_libre.dart --flavor libre --split-per-abi
+
+      - uses: actions/upload-artifact@v4
+        with:
+          name: aves-audio-apk
+          path: build/app/outputs/apk/libre/release/*.apk
