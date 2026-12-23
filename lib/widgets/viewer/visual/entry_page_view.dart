@@ -23,12 +23,14 @@ import 'package:aves/widgets/viewer/view/conductor.dart';
 import 'package:aves/widgets/viewer/visual/error.dart';
 import 'package:aves/widgets/viewer/visual/raster.dart';
 import 'package:aves/widgets/viewer/visual/vector.dart';
+import 'package:aves/widgets/viewer/visual/video/audio_mode_view.dart';
 import 'package:aves/widgets/viewer/visual/video/cover.dart';
 import 'package:aves/widgets/viewer/visual/video/subtitle/subtitle.dart';
 import 'package:aves/widgets/viewer/visual/video/swipe_action.dart';
 import 'package:aves/widgets/viewer/visual/video/video_view.dart';
 import 'package:aves_magnifier/aves_magnifier.dart';
 import 'package:aves_model/aves_model.dart';
+import 'package:aves_video/aves_video.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:provider/provider.dart';
 
@@ -195,6 +197,24 @@ class _EntryPageViewState extends State<EntryPageView> with TickerProviderStateM
     final videoController = context.read<VideoConductor>().getController(entry);
     if (videoController == null) return const SizedBox();
 
+    // in audio-only mode, the video output is off and replaced by dedicated controls
+    return ValueListenableBuilder<bool>(
+      valueListenable: videoController.audioOnlyNotifier,
+      builder: (context, audioOnly, child) {
+        if (audioOnly) {
+          return AudioModeView(
+            entry: entry,
+            controller: videoController,
+            onTap: _onTap,
+          );
+        }
+        return child!;
+      },
+      child: _buildRegularVideoView(videoController),
+    );
+  }
+
+  Widget _buildRegularVideoView(AvesVideoController videoController) {
     return ValueListenableBuilder<double?>(
       valueListenable: videoController.sarNotifier,
       builder: (context, sar, child) {

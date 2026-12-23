@@ -1,4 +1,5 @@
 export 'src/ab_repeat.dart';
+export 'src/audio_mode.dart';
 export 'src/controller_audio.dart';
 export 'src/controller_video.dart';
 export 'src/metadata.dart';

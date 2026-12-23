@@ -193,6 +193,10 @@ class AIcons {
   static const nextFrame = Symbols.skip_next;
   static const replay10 = Symbols.replay_10;
   static const skip10 = Symbols.forward_10;
+  static const replay5 = Symbols.replay_5;
+  static const skip5 = Symbols.forward_5;
+  static const playAsAudio = Symbols.audiotrack;
+  static const playAsVideo = Symbols.movie;
   static const mute = Symbols.volume_off;
   static const unmute = Symbols.volume_up;
   static const captureFrame = Symbols.screenshot;

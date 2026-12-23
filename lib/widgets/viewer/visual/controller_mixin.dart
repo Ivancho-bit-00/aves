@@ -241,7 +241,8 @@ mixin EntryViewControllerMixin<T extends StatefulWidget> on State<T> {
 
     if (context.mounted && settings.videoBackgroundMode == VideoBackgroundMode.pip) {
       final playingController = context.read<VideoConductor>().getPlayingController();
-      if (playingController != null) {
+      // there is no video to show in picture-in-picture when playing audio only
+      if (playingController != null && !playingController.isAudioOnly) {
         final entrySize = playingController.entry.displaySize;
         final entryAspectRatio = entrySize.aspectRatio;
         final Rational pipAspectRatio;

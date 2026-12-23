@@ -154,6 +154,10 @@
   "videoActionSelectStreams": "Select tracks",
   "videoActionSetSpeed": "Playback speed",
   "videoActionABRepeat": "A-B repeat",
+  "videoActionPlayAsAudio": "Play as audio",
+  "videoActionPlayAsVideo": "Play as video",
+  "videoActionReplay5": "Seek backward 5 seconds",
+  "videoActionSkip5": "Seek forward 5 seconds",
 
   "videoRepeatActionSetStart": "Set start",
   "videoRepeatActionSetEnd": "Set end",

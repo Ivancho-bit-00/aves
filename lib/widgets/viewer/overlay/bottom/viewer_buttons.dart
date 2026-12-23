@@ -351,6 +351,8 @@ class _ViewerButtonRowContentState extends State<ViewerButtonRowContent> {
         enabled &= videoController?.canSelectTrackNotifier.value ?? false;
       case .videoSetSpeed:
         enabled &= videoController?.canSetSpeedNotifier.value ?? false;
+      case .videoPlayAsAudio:
+        enabled &= (videoController?.canPlayAudioOnly ?? false) && (videoController?.isReady ?? false);
       default:
         break;
     }

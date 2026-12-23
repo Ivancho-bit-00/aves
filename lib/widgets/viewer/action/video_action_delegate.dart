@@ -20,12 +20,14 @@ import 'package:aves/widgets/dialogs/video_speed_dialog.dart';
 import 'package:aves/widgets/dialogs/video_track_selection_dialog.dart';
 import 'package:aves/widgets/settings/video/video_settings_page.dart';
 import 'package:aves/widgets/viewer/controls/notifications.dart';
+import 'package:aves/widgets/viewer/video/conductor.dart';
 import 'package:aves_model/aves_model.dart';
 import 'package:aves_video/aves_video.dart';
 import 'package:collection/collection.dart';
 import 'package:flutter/foundation.dart';
 import 'package:leak_tracker/leak_tracker.dart';
 import 'package:material_ui/material_ui.dart';
+import 'package:provider/provider.dart';
 
 class VideoActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMixin {
   final CollectionLens? collection;
@@ -63,6 +65,8 @@ class VideoActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
         await _showSpeedDialog(context, controller);
       case .videoABRepeat:
         controller.toggleABRepeat();
+      case .videoPlayAsAudio:
+        await context.read<VideoConductor>().setAudioMode(entry, controller, true);
       case .videoSettings:
         await _showSettings(context, controller);
       case .videoTogglePlay:

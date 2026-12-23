@@ -210,6 +210,10 @@ class MpvVideoController(
 
     await _applyLoop();
     await _mkPlayer.open(Media(entry.uri), play: playing);
+    if (isAudioOnly) {
+      // opening a media may restore the default track selection
+      await _mkPlayer.setVideoTrack(VideoTrack.no());
+    }
     await _mkPlayer.setSubtitleTrack(SubtitleTrack.no());
     if (startMillis > 0) {
       await seekTo(startMillis);
@@ -414,6 +418,31 @@ class MpvVideoController(
         );
       },
     );
+  }
+
+  // audio-only mode
+
+  // the video track selected before turning off the video output
+  VideoTrack? _videoTrackBeforeAudioOnly;
+
+  @override
+  bool get canPlayAudioOnly => true;
+
+  @override
+  Future<void> setAudioOnly(bool enabled) async {
+    if (enabled == isAudioOnly) return;
+
+    if (enabled) {
+      // deselecting the video track stops video decoding and rendering,
+      // so that only the audio track is played, even when there is no surface to render to
+      final selectedVideoTrack = _mkPlayer.state.track.video;
+      _videoTrackBeforeAudioOnly = selectedVideoTrack == VideoTrack.no() ? null : selectedVideoTrack;
+      await _mkPlayer.setVideoTrack(VideoTrack.no());
+    } else {
+      await _mkPlayer.setVideoTrack(_videoTrackBeforeAudioOnly ?? VideoTrack.auto());
+      _videoTrackBeforeAudioOnly = null;
+    }
+    audioOnlyNotifier.value = enabled;
   }
 
   // tracks

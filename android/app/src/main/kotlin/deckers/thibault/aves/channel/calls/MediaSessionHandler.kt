@@ -10,8 +10,10 @@ import android.media.session.PlaybackState
 import android.support.v4.media.MediaMetadataCompat
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
+import androidx.core.content.ContextCompat
 import androidx.core.net.toUri
 import androidx.media.session.MediaButtonReceiver
+import deckers.thibault.aves.AudioPlaybackService
 import deckers.thibault.aves.channel.calls.Coresult.Companion.safe
 import deckers.thibault.aves.channel.calls.Coresult.Companion.safeSuspend
 import deckers.thibault.aves.channel.streams.platformtodart.MediaCommandStreamHandler
@@ -41,6 +43,8 @@ class MediaSessionHandler(private val context: Context, private val mediaCommand
 
     fun dispose() {
         unregisterNoisyAudioReceiver()
+        // the player does not outlive the engine, so there is nothing left to keep alive
+        context.stopService(Intent(context, AudioPlaybackService::class.java))
     }
 
     private fun registerNoisyAudioReceiver() {
@@ -59,6 +63,8 @@ class MediaSessionHandler(private val context: Context, private val mediaCommand
         when (call.method) {
             "update" -> ioScope.launch { safeSuspend(call, result, ::updateSession) }
             "release" -> ioScope.launch { safe(call, result, ::releaseSession) }
+            "startBackgroundPlayback" -> ioScope.launch { safe(call, result, ::startBackgroundPlayback) }
+            "stopBackgroundPlayback" -> ioScope.launch { safe(call, result, ::stopBackgroundPlayback) }
             else -> result.notImplemented()
         }
     }
@@ -123,6 +129,7 @@ class MediaSessionHandler(private val context: Context, private val mediaCommand
                     session = MediaSessionCompat(context, "aves", mbrName, mbrIntent).apply {
                         setCallback(mediaCommandHandler.callback)
                     }
+                    activeSession = session
                 }
                 session!!.apply {
                     val metadata = MediaMetadataCompat.Builder()
@@ -154,10 +161,31 @@ class MediaSessionHandler(private val context: Context, private val mediaCommand
     }
 
     private fun releaseSession(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
+        // the foreground service is bound to the session
+        context.stopService(Intent(context, AudioPlaybackService::class.java))
         session?.let {
             it.release()
             session = null
+            activeSession = null
         }
+        result.success(null)
+    }
+
+    private fun startBackgroundPlayback(call: MethodCall, result: MethodChannel.Result) {
+        val title = call.argument<String>("title")
+        try {
+            val intent = Intent(context, AudioPlaybackService::class.java)
+                .putExtra(AudioPlaybackService.EXTRA_TITLE, title)
+            ContextCompat.startForegroundService(context, intent)
+            result.success(null)
+        } catch (e: Exception) {
+            // e.g. when the app is not in a state that allows starting a foreground service
+            result.error("startBackgroundPlayback-exception", e.message, e.stackTraceToString())
+        }
+    }
+
+    private fun stopBackgroundPlayback(@Suppress("unused_parameter") call: MethodCall, result: MethodChannel.Result) {
+        context.stopService(Intent(context, AudioPlaybackService::class.java))
         result.success(null)
     }
 
@@ -167,5 +195,9 @@ class MediaSessionHandler(private val context: Context, private val mediaCommand
         const val STATE_STOPPED = "stopped"
         const val STATE_PAUSED = "paused"
         const val STATE_PLAYING = "playing"
+
+        // the session used by the foreground service for audio-only playback
+        @Volatile
+        var activeSession: MediaSessionCompat? = null
     }
 }

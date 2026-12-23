@@ -8,5 +8,9 @@
     <string name="analysis_channel_name">Explorar medios</string>
     <string name="analysis_notification_default_title">Explorando medios</string>
     <string name="analysis_notification_action_stop">Anular</string>
+    <string name="audio_playback_channel_name">Reproducción de audio</string>
+    <string name="audio_playback_default_title">Reproduciendo audio</string>
+    <string name="audio_playback_action_play">Reproducir</string>
+    <string name="audio_playback_action_pause">Pausar</string>
     <string name="map_shortcut_short_label">Mapa</string>
 </resources>

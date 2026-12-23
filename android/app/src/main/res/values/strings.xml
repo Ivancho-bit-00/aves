@@ -9,4 +9,8 @@
     <string name="analysis_channel_name">Media scan</string>
     <string name="analysis_notification_default_title">Scanning media</string>
     <string name="analysis_notification_action_stop">Stop</string>
+    <string name="audio_playback_channel_name">Audio playback</string>
+    <string name="audio_playback_default_title">Playing audio</string>
+    <string name="audio_playback_action_play">Play</string>
+    <string name="audio_playback_action_pause">Pause</string>
 </resources>

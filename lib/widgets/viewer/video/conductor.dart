@@ -21,6 +21,9 @@ class VideoConductor {
 
   final ValueNotifier<AvesVideoController?> playingVideoControllerNotifier = ValueNotifier(null);
 
+  // whether a foreground service keeps the process alive for audio-only playback
+  bool _backgroundPlaybackActive = false;
+
   static const _defaultMaxControllerCount = 3;
 
   new({this._collection}) {
@@ -40,6 +43,7 @@ class VideoConductor {
     await _disposeAll();
     playingVideoControllerNotifier.dispose();
     _controllers.clear();
+    await _updateBackgroundPlayback();
     if (settings.keepScreenOn == .videoPlayback) {
       await windowService.keepScreenOn(false);
     }
@@ -74,6 +78,18 @@ class VideoConductor {
   }
 
   Future<void> _onControllerStatusChanged(AvesEntry entry, AvesVideoController controller, PlaybackStatus status) async {
+    await refreshMediaSession(entry, controller);
+    if (settings.keepScreenOn == .videoPlayback) {
+      // the screen is not needed to listen to audio-only playback
+      await windowService.keepScreenOn(status == .playing && !controller.isAudioOnly);
+    }
+
+    playingVideoControllerNotifier.value = getPlayingController();
+  }
+
+  // push the current state (e.g. position and speed) to the platform media session,
+  // which is also needed after actions that do not change the playback status, like seeking
+  Future<void> refreshMediaSession(AvesEntry entry, AvesVideoController controller) async {
     bool canSkipToNext = false, canSkipToPrevious = false;
     final entries = _collection?.sortedEntries;
     if (entries != null) {
@@ -91,11 +107,46 @@ class VideoConductor {
       canSkipToNext: canSkipToNext,
       canSkipToPrevious: canSkipToPrevious,
     );
-    if (settings.keepScreenOn == .videoPlayback) {
-      await windowService.keepScreenOn(status == .playing);
+  }
+
+  // audio-only mode
+
+  Future<void> setAudioMode(AvesEntry entry, AvesVideoController controller, bool enabled) async {
+    if (enabled == controller.isAudioOnly) return;
+
+    if (enabled) {
+      if (!controller.canPlayAudioOnly || !controller.isReady) return;
+
+      // keep the speed in the range supported by audio-only mode
+      if (controller.canSetSpeedNotifier.value && controller.speed > AudioModeMixin.audioOnlyMaxSpeed) {
+        await controller.setSpeed(AudioModeMixin.audioOnlyMaxSpeed);
+      }
     }
 
-    playingVideoControllerNotifier.value = getPlayingController();
+    await controller.setAudioOnly(enabled);
+
+    // the notifier is only used to update picture-in-picture, which does not apply to audio-only playback,
+    // so we reset it to trigger an update even if the playing controller is the same
+    playingVideoControllerNotifier.value = enabled ? null : getPlayingController();
+
+    if (settings.keepScreenOn == .videoPlayback) {
+      await windowService.keepScreenOn(controller.isPlaying && !enabled);
+    }
+    // the session must exist and be up to date before starting the foreground service
+    await refreshMediaSession(entry, controller);
+    await _updateBackgroundPlayback(title: entry.bestTitle ?? entry.uri);
+  }
+
+  Future<void> _updateBackgroundPlayback({String? title, AvesVideoController? except}) async {
+    final needed = _controllers.any((c) => c != except && c.isAudioOnly);
+    if (needed == _backgroundPlaybackActive) return;
+
+    if (needed) {
+      _backgroundPlaybackActive = await mediaSessionService.startBackgroundPlayback(title: title ?? '');
+    } else {
+      _backgroundPlaybackActive = false;
+      await mediaSessionService.stopBackgroundPlayback();
+    }
   }
 
   Future<void> _onControllerEvent(AvesEntry entry, AvesVideoController controller, VideoEvent event) async {
@@ -116,11 +167,15 @@ class VideoConductor {
 
   Future<void> pauseAll() => _applyToAll((controller) => controller.pause());
 
+  // audio-only playback is meant to continue when the app goes to the background
+  Future<void> pauseAllExceptAudioOnly() => _applyToAll((controller) => controller.isAudioOnly ? Future.value() : controller.pause());
+
   Future<void> muteAll(bool muted) => _applyToAll((controller) => controller.mute(muted));
 
   Future<void> _disposeController(AvesVideoController controller) async {
     await _statusSubscriptions.remove(controller)?.cancel();
     await _eventSubscriptions.remove(controller)?.cancel();
     await controller.dispose();
+    await _updateBackgroundPlayback(except: controller);
   }
 }

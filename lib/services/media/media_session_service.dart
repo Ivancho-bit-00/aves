@@ -21,6 +21,14 @@ abstract class MediaSessionService {
   });
 
   Future<void> release();
+
+  // Keep the process alive while the app is in the background (e.g. with the screen off),
+  // so that audio-only playback continues. This starts a foreground service
+  // with a media notification, so it should be triggered while the app is visible.
+  // Returns whether the platform could start the background playback.
+  Future<bool> startBackgroundPlayback({required String title});
+
+  Future<void> stopBackgroundPlayback();
 }
 
 class PlatformMediaSessionService implements MediaSessionService, Disposable {
@@ -76,6 +84,28 @@ class PlatformMediaSessionService implements MediaSessionService, Disposable {
     }
   }
 
+  @override
+  Future<bool> startBackgroundPlayback({required String title}) async {
+    try {
+      await _sessionChannel.invokeMethod('startBackgroundPlayback', <String, Object?>{
+        'title': title,
+      });
+      return true;
+    } on PlatformException catch (e, stack) {
+      await reportService.recordError(e, stack);
+      return false;
+    }
+  }
+
+  @override
+  Future<void> stopBackgroundPlayback() async {
+    try {
+      await _sessionChannel.invokeMethod('stopBackgroundPlayback');
+    } on PlatformException catch (e, stack) {
+      await reportService.recordError(e, stack);
+    }
+  }
+
   String _toPlatformState(PlaybackStatus status) {
     switch (status) {
       case .paused:
@@ -108,7 +138,7 @@ class PlatformMediaSessionService implements MediaSessionService, Disposable {
       case 'seek':
         final position = fields['position'] as int?;
         if (position != null) {
-          event = MediaSeekCommandEvent(MediaCommand.stop, position: position);
+          event = MediaSeekCommandEvent(MediaCommand.seek, position: position);
         }
     }
     if (event != null) {

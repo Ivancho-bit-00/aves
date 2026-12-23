@@ -365,9 +365,12 @@ class _EntryViewerStackState extends State<EntryViewerStack> with EntryViewContr
         break;
       case .hidden:
       case .paused:
-      case .detached:
         // hidden: transient state between `inactive` and `paused`
-        // paused: when using another app
+        // paused: when using another app, or when the screen is locked
+        viewerController.autopilot = false;
+        // audio-only playback is meant to continue in the background
+        context.read<VideoConductor>().pauseAllExceptAudioOnly();
+      case .detached:
         // detached: when app is without a view
         viewerController.autopilot = false;
         pauseVideoControllers();

@@ -97,6 +97,9 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
         case .lockViewer:
         case .videoToggleMute:
           return !settings.useTvLayout && targetEntry.isPureVideo;
+        case .videoPlayAsAudio:
+          // not available in modes without the regular viewer controls
+          return !settings.useTvLayout && (appMode == .main || appMode == .view) && targetEntry.isPureVideo;
         case .videoSelectTracks:
         case .videoSetSpeed:
         case .videoABRepeat:
@@ -237,6 +240,7 @@ class EntryActionDelegate with FeedbackMixin, PermissionAwareMixin, SizeAwareMix
       case .videoSelectTracks:
       case .videoSetSpeed:
       case .videoABRepeat:
+      case .videoPlayAsAudio:
       case .videoSettings:
       case .videoTogglePlay:
       case .videoReplay10:

@@ -21,7 +21,7 @@ abstract class AvesVideoController(
   final AvesEntryBase entry, {
   required final PlaybackStateHandler playbackStateHandler,
   required final VideoSettings settings,
-}) extends Disposer with ABRepeatMixin, SlowMotionMixin {
+}) extends Disposer with ABRepeatMixin, AudioModeMixin, SlowMotionMixin {
   bool _disposed = false;
 
   static const resumeTimeSaveMinDuration = Duration(minutes: 2);
