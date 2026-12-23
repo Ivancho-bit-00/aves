@@ -1,0 +1,94 @@
+yaml
+name: Build APK (audio mode)
+
+# Manual workflow: GitHub > Actions > "Build APK (audio mode)" > Run workflow
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build_apk:
+    name: Build libre APK
+    runs-on: ubuntu-latest
+    steps:
+      # Building relies on the Android Gradle plugin,
+      # which requires a modern Java version (not the default one).
+      - name: Set up JDK for Android Gradle plugin
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Get Flutter packages
+        run: |
+          ./flutterw doctor -v
+          ./flutterw pub get
+
+      - name: Generate app localizations
+        run: ./flutterw gen-l10n
+
+      # An APK must be signed to be installable.
+      # If the repository secret `KEYSTORE_BASE64` exists, it is used (so that updates install over previous versions).
+      # Otherwise a throwaway key is generated (uninstall the previous build before installing a new one).
+      - name: Prepare signing key
+        env:
+          KEYSTORE_BASE64: ${{ secrets.KEYSTORE_BASE64 }}
+          SECRET_STORE_PASSWORD: ${{ secrets.AVES_STORE_PASSWORD }}
+          SECRET_KEY_ALIAS: ${{ secrets.AVES_KEY_ALIAS }}
+          SECRET_KEY_PASSWORD: ${{ secrets.AVES_KEY_PASSWORD }}
+        run: |
+          STORE_FILE="$RUNNER_TEMP/release.jks"
+          STORE_PASSWORD="${SECRET_STORE_PASSWORD:-aves-audio-mode}"
+          KEY_ALIAS="${SECRET_KEY_ALIAS:-aves}"
+          KEY_PASSWORD="${SECRET_KEY_PASSWORD:-$STORE_PASSWORD}"
+          if [ -n "$KEYSTORE_BASE64" ]; then
+            echo "Using the keystore from repository secrets"
+            echo "$KEYSTORE_BASE64" | base64 -d > "$STORE_FILE"
+          else
+            echo "Generating a throwaway keystore"
+            keytool -genkeypair -v -keystore "$STORE_FILE" -alias "$KEY_ALIAS" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "$STORE_PASSWORD" -keypass "$KEY_PASSWORD" \
+              -dname "CN=Aves audio mode"
+          fi
+          echo "AVES_STORE_FILE=$STORE_FILE" >> "$GITHUB_ENV"
+          echo "AVES_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "AVES_KEY_ALIAS=$KEY_ALIAS" >> "$GITHUB_ENV"
+          echo "AVES_KEY_PASSWORD=$KEY_PASSWORD" >> "$GITHUB_ENV"
+
+      - name: Build APK (libre flavor)
+        # specify NDK for `icu4x` hook linker, like the upstream release workflow
+        run: |
+          NDK_VERSION=28.2.13676358
+          export ANDROID_NDK=$ANDROID_SDK_ROOT/ndk/$NDK_VERSION
+          export ANDROID_NDK_HOME=$ANDROID_NDK
+          export ANDROID_NDK_ROOT=$ANDROID_NDK
+          echo "ANDROID_NDK=$ANDROID_NDK"
+          export AVES_GOOGLE_API_KEY="NONE"
+          mkdir outputs
+          scripts/apply_flavor_libre.sh
+          ./flutterw build apk -t lib/main_libre.dart --flavor libre --split-per-abi
+          cp build/app/outputs/apk/libre/release/*.apk outputs
+          ls -la outputs
+
+      - name: Upload APK files
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: aves-audio-mode-apk
+          path: outputs/*.apk
+
+      - name: Create GitHub release (direct APK download)
+        uses: ncipollo/release-action@339a81892b84b4eeb0f6e744e4574d79d0d9b8dd # v1.21.0
+        with:
+          artifacts: "outputs/*.apk"
+          tag: audio-${{ github.run_number }}
+          commit: ${{ github.sha }}
+          name: Aves audio mode build ${{ github.run_number }}
+          body: "Build with the 'Play as audio' feature. For most phones, download the file containing `arm64-v8a`."
+          prerelease: true
+          token: ${{ secrets.GITHUB_TOKEN }}
