@@ -1,4 +1,3 @@
-yaml
 name: Build APK (audio mode)
 
 # Manual workflow: GitHub > Actions > "Build APK (audio mode)" > Run workflow
